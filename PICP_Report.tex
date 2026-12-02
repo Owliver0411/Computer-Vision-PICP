@@ -1,0 +1,368 @@
+\documentclass[11pt,a4paper]{article}
+
+% Works with pdfLaTeX and Overleaf.
+\usepackage[a4paper,margin=24mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{xurl} % allow line breaks in long dataset URLs
+\usepackage{float}
+\usepackage{caption}
+\usepackage{xcolor}
+\hypersetup{colorlinks=true,linkcolor=blue!55!black,urlcolor=blue!55!black,citecolor=blue!55!black}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.16}
+\captionsetup{font=small}
+
+\title{\textbf{Reproduction of the Probability Iterative Closest Point Algorithm}\\[4pt]
+       \large Computer Vision -- Research Paper Reproduction Project}
+\author{\textbf{Team members:}\\
+        Student 1 -- Full name\\
+        Student 2 -- Full name\\
+        Student 3 -- Full name\\[5pt]
+        Vrije Universiteit Brussel}
+\date{Submission deadline: 21 December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-4mm}
+
+\begin{center}
+\textbf{Reproduced article:} J. Liu, S. Du, C. Zhang, J. Zhu, K. Li, and J. Xue,
+``Probability Iterative Closest Point Algorithm for Position Estimation,''
+\emph{2014 IEEE 17th International Conference on Intelligent Transportation Systems},
+pp. 458--463, 2014. DOI: \href{https://doi.org/10.1109/ITSC.2014.6957732}{10.1109/ITSC.2014.6957732}.
+\end{center}
+
+\section{Summary}
+The goal of this project is to reproduce the Probability Iterative Closest Point
+(PICP) method from a research paper. PICP is used to align two sets of points,
+even when some points contain noise. We implemented standard ICP, a simplified
+Soft-EM-ICP baseline, and PICP in Python. We tested the methods on Apple, Cup,
+and Children shapes from the MPEG-7 CE-Shape-1 Part B dataset. We added known
+rotations, translations, and noise so that we could measure alignment errors.
+PICP gave smaller errors on the unchanged (inlier) point correspondences in our
+main tests, but standard ICP gave smaller errors when all points were measured
+using nearest-neighbour distance. We also found that PICP depends strongly on
+its annealing settings and on the starting position. Our work reproduces the
+main idea of the paper, but not every original experiment or numerical result.
+
+\section{Implementation}
+
+\subsection{Data acquisition}
+We used the \textbf{MPEG-7 CE-Shape-1 Part B} shape dataset, which is also used
+in the original PICP paper~\cite{liu2014}. The full dataset contains 1,400
+binary images in 70 shape groups~\cite{dataset}. For this project we used three
+included images: \texttt{apple-1.gif}, \texttt{cup-1.gif}, and
+\texttt{children-1.gif}. They are provided in the project's \texttt{data/}
+folder, so no download is needed for the main experiment.
+
+Dataset information and a download source are available on the
+\href{https://www.ehu.eus/ccwintco/index.php/MPEG-7_Core_Experiment_CE-Shape-1_Test_Set._Benchmarking_image_database_for_shape_recognition_techniques}{MPEG-7 dataset information page}.
+The original paper is included in our project as \texttt{PICP.pdf}.
+
+\subsection{Preprocessing}
+Each GIF image is converted into a set of 2D contour points:
+\begin{enumerate}[leftmargin=*,itemsep=2pt]
+  \item Open the image in grayscale and use intensity 128 to separate the shape from its background.
+  \item Find boundary pixels using horizontal and vertical changes in the binary image.
+  \item Convert image coordinates to $(x,-y)$ and move the shape centre to $(0,0)$.
+  \item Keep at most 600 boundary points, selected at evenly spaced indices from the detected points.
+\end{enumerate}
+We do not resize the images or change their scale. We then make a second,
+misaligned point set by rotating the shape by $15^\circ$ and adding a translation
+of $(12,-8)$ pixels. We add Gaussian noise with standard deviation 0.4 pixels.
+We also add a stronger displacement with mean $(-12,-12)$ pixels and standard
+deviation 2 pixels to points in a selected spatial region. These points are
+marked as synthetic outliers. The known point correspondence is kept so that
+we can measure inlier error accurately.
+
+The main experiment uses \textbf{five trials per shape} and \textbf{600 points}
+(where available). Its base random seed is \textbf{42}; individual seeds are
+computed as $42 + 1000s + t$, where $s$ is the shape index and $t$ is the
+trial number starting from zero. Thus, repeated runs create the same cases.
+
+\subsection{Algorithms}
+The task is \emph{rigid point-set registration}: find a rotation $R$ and a
+translation $t$ so that transformed source points align with model points:
+\begin{equation}
+  x_{\mathrm{aligned}} = Rx + t.
+\end{equation}
+All three methods repeat two basic steps: find corresponding points and update
+the transformation.
+
+\textbf{ICP:} Each source point is matched to its nearest model point. An SVD
+calculation finds the rotation and translation that reduce the squared distance
+between the matched points. All points have equal influence.
+
+\textbf{Soft-EM-ICP (simplified):} Each source point has a soft match to several
+model points. These matches are used to find a new transformation. We use a
+simplified soft-correspondence implementation, not the full EM-ICP method from
+the original paper.
+
+\textbf{PICP:} As in ICP, each source point finds its nearest model point.
+However, PICP also gives each point a probability weight. Points with large
+matching errors can receive smaller weights, so they influence the next SVD
+transformation less. PICP updates the Gaussian variance during its iterations.
+This follows the main idea in the paper~\cite{liu2014}.
+
+\subsection{Implementation choices and differences from the paper}
+The code is written in Python with NumPy, SciPy, Pillow, Matplotlib, and Pandas.
+We use a \texttt{KDTree} to find nearest neighbours; the original paper uses
+Delaunay triangulation for this search. The basic nearest-point rule is the
+same, but the search method is different. The paper describes an EM-ICP
+comparison; our Soft-EM-ICP is a simplified baseline. Our noise generator and
+outlier percentages are also our own controlled tests. Finally, we did not
+reproduce the paper's real vehicle-position experiment, because that dataset
+is not part of this project.
+
+For the main experiment, PICP uses annealing parameter $\lambda=1.4$ and initial
+variance scale $0.20$. ICP and PICP allow up to 60 iterations. A later
+\emph{exploratory} experiment also tests $\lambda=1.1$ and scale $0.05$.
+These alternative settings are reported separately rather than silently
+replacing the main settings.
+
+\subsection{Environment and runtime}
+This project runs on a CPU; a GPU and model training are not required.
+The Python packages are listed in \texttt{requirements.txt}. The main test
+runs with \texttt{bash run.sh} from the project folder. The robustness and
+sensitivity experiments are separate Python scripts described in the README.
+
+\textbf{Complete before submission:} CPU: \underline{\hspace{38mm}};
+RAM: \underline{\hspace{20mm}} GB;
+GPU: not used;
+main experiment runtime: \underline{\hspace{20mm}} seconds.
+These values should be measured on the computer used for the submitted runs.
+
+\section{Results}
+
+\subsection{How we measure alignment}
+We report the \textbf{nearest-neighbour root mean square error (NN-RMSE)} for
+all methods. This is the average distance from each aligned point to its
+nearest model point, expressed in pixels. A lower value means the points are
+closer together. We also report \textbf{direct inlier RMSE}, which compares
+uncorrupted points to their known original corresponding points. This is
+possible because we created the test data ourselves. These two measures answer
+different questions and should not be mixed up.
+
+PICP also computes its own \emph{probability-weighted RMS}. Its small value
+must \textbf{not} be treated as directly better than ICP's unweighted RMSE.
+Tables below show mean $\pm$ standard deviation over five trials.
+
+\subsection{Main quantitative results}
+\begin{table}[H]
+\centering
+\caption{All-point nearest-neighbour RMSE in pixels (lower is better).}
+\label{tab:allrmse}
+\small
+\begin{tabular}{lccc}
+\toprule
+Shape & ICP & Simplified Soft-EM-ICP & PICP \\
+\midrule
+Apple & $4.747\pm0.047$ & $4.748\pm0.047$ & $5.857\pm0.028$ \\
+Cup & $4.801\pm0.039$ & $4.805\pm0.039$ & $5.704\pm0.036$ \\
+Children & $4.831\pm0.046$ & $4.837\pm0.049$ & $5.497\pm0.068$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In Table~\ref{tab:allrmse}, standard ICP has the lowest all-point NN-RMSE
+for all three shapes. This metric includes the corrupted outlier points.
+
+\begin{table}[H]
+\centering
+\caption{Direct inlier RMSE in pixels using known synthetic point correspondences (lower is better).}
+\label{tab:directrmse}
+\small
+\begin{tabular}{lccc}
+\toprule
+Shape & ICP & Simplified Soft-EM-ICP & PICP \\
+\midrule
+Apple & $6.876\pm0.138$ & $6.735\pm0.076$ & $4.956\pm0.222$ \\
+Cup & $4.776\pm0.062$ & $4.944\pm0.071$ & $0.576\pm0.019$ \\
+Children & $3.375\pm0.083$ & $3.272\pm0.076$ & $0.565\pm0.018$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In Table~\ref{tab:directrmse}, PICP gives a lower direct inlier error for
+every shape. Its result is especially strong on Cup and Children. However,
+this does not mean it is the best method on every measure.
+
+\subsection{Qualitative results}
+Figure~\ref{fig:input} shows one synthetic registration case. It contains
+a shifted and rotated source shape, with some noisy points.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\textwidth]{figures/figure1_synthetic_input.png}
+\caption{Example input point sets from the Apple experiment, including synthetic outliers.}
+\label{fig:input}
+\end{figure}
+
+Figure~\ref{fig:registration} shows the registered Apple point sets for the
+three methods. It is useful to compare the overall shape and the points that
+are still far from the model. Figure~\ref{fig:convergence} shows how the
+common nearest-neighbour error changes over iterations.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{figures/figure2_apple_registration.png}
+\caption{Apple registration results: ICP, simplified Soft-EM-ICP, and PICP.}
+\label{fig:registration}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.82\textwidth]{figures/figure3_common_metric_convergence.png}
+\caption{Convergence on Apple, evaluated with the same all-point NN-RMSE metric.}
+\label{fig:convergence}
+\end{figure}
+
+\subsection{Additional tests: outliers and PICP settings}
+We also tested 10\%, 20\%, 30\%, and 40\% randomly selected outliers. Each
+setting used five trials and 300 points. For example, at 30\% outliers, the
+following direct inlier errors were observed:
+
+\begin{table}[H]
+\centering
+\caption{Robustness test at 30\% synthetic outliers: direct inlier RMSE (mean $\pm$ standard deviation, pixels).}
+\small
+\begin{tabular}{lccc}
+\toprule
+Shape & ICP & Simplified Soft-EM-ICP & PICP \\
+\midrule
+Apple & $6.646\pm0.289$ & $5.309\pm0.240$ & $8.478\pm4.047$ \\
+Cup & $4.391\pm0.746$ & $6.022\pm0.131$ & $1.444\pm1.946$ \\
+Children & $4.727\pm0.256$ & $4.747\pm0.113$ & $0.571\pm0.027$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+This test shows that PICP's advantage depends on the shape and the noise.
+In particular, its Apple result is unstable at 30\% outliers.
+
+To investigate Apple, we tested 12 combinations of annealing and initial
+variance settings. We selected the slower-annealing setting for an
+\emph{exploratory} follow-up test on new random seeds; it was not selected
+before looking at the Apple results.
+
+\begin{table}[H]
+\centering
+\caption{Extra 600-point validation: direct inlier RMSE on five new trials (pixels).}
+\label{tab:sensitivity}
+\small
+\begin{tabular}{lccc}
+\toprule
+Shape & ICP & PICP main setting & PICP exploratory setting \\
+\midrule
+Apple & $6.978\pm0.317$ & $4.893\pm0.278$ & $1.821\pm0.081$ \\
+Cup & $4.727\pm0.095$ & $0.583\pm0.011$ & $1.613\pm0.068$ \\
+Children & $3.376\pm0.070$ & $0.589\pm0.015$ & $0.573\pm0.006$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Slower annealing improves Apple substantially, but it makes Cup worse.
+Therefore, one set of parameters is not automatically best for every shape.
+We also tested different starting angles on Apple. With a $30^\circ$ initial
+rotation, the direct inlier error increased to 42.151 pixels for the main PICP
+setting and 38.873 pixels for the slower-annealing setting. This is a failure
+case: both methods can struggle when the starting alignment is too far away.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.84\textwidth]{figures/apple_parameter_sensitivity.png}
+\caption{Apple parameter sweep. This diagnostic checks how PICP responds to different annealing and variance settings.}
+\label{fig:sensitivity}
+\end{figure}
+
+\subsection{Comparison with the original paper}
+The original paper reports the following RMS values in its Table II:
+
+\begin{table}[H]
+\centering
+\caption{RMS values reported by Liu et al.~\cite{liu2014}, Table II. These are \emph{not} our results.}
+\small
+\begin{tabular}{lccc}
+\toprule
+Shape & ICP & EM-ICP & PICP \\
+\midrule
+Apple & 7.3768 & 7.2094 & 0.0035 \\
+Cup & 4.3299 & 3.9069 & 0.0047 \\
+Children & 1.4703 & 1.4144 & 0.0057 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The paper finds that PICP performs very well on its experiments. Our tests
+also show an improvement in direct inlier alignment for the main synthetic
+cases, but our all-point NN-RMSE does not show the same pattern. We must
+\textbf{not compare the numbers in the paper's table directly with ours}:
+the corruption process, number of points, implementation details, and reported
+RMS measures are not confirmed to be identical.
+
+\section{Discussion}
+PICP can help when some points are unreliable because it gives different
+weights to different points. In our main experiment this helped PICP align
+the unchanged points, especially for Cup and Children. However, outliers still
+count in the all-point NN-RMSE, which was higher for PICP. This is why we
+show both evaluation measures.
+
+We also noticed that the main PICP setting gave a very small \emph{effective
+sample size}: about 5 points on Apple, 15 on Cup, and 4 on Children, even
+though the original point sets contain hundreds of points. This means that
+a small number of points carry most of the probability weight. Slower
+annealing can reduce this problem, but it does not improve every shape.
+
+Our results are different from the paper partly because we used a custom
+synthetic noise model, only three example shapes, a simplified EM-ICP
+baseline, and a KD-tree implementation. We did not have the vehicle-position
+data used in the second part of the paper. Another limitation is that PICP
+can fail when the initial rotation is large. A larger evaluation on more
+shapes and a closer match to the paper's original settings would improve
+this reproduction.
+
+\textbf{Conclusion:} We implemented the main idea of PICP and compared it
+fairly with standard ICP and a simplified Soft-EM-ICP baseline. PICP showed
+strong inlier alignment on several tests, but its success depended on the
+shape, noise, settings, and initial pose. Our experiment supports the idea
+behind PICP without claiming that it is always better than ICP.
+
+\section{Reproducibility checklist}
+\begin{itemize}[leftmargin=*,itemsep=3pt]
+\item \textbf{Code:} Included in \texttt{code/}, with instructions in \texttt{README.md}.
+\item \textbf{Data:} Three MPEG-7 images are included in \texttt{data/}; acquisition notes are in the data README.
+\item \textbf{Environment:} Python dependencies listed in \texttt{requirements.txt}; CPU execution is enough.
+\item \textbf{Single-command main run:} From the project root, run \texttt{bash run.sh}. On Windows PowerShell use \texttt{python code/main.py}.
+\item \textbf{Extra experiments:} The robustness, parameter sweep, validation, and starting-pose diagnostics have separate scripts documented in the README.
+\item \textbf{Random seeds:} Main seed 42, with fixed trial and shape offsets. Diagnostic scripts also use fixed seeds.
+\item \textbf{Expected outputs:} \texttt{results/metrics.csv}, \texttt{results/metrics\_summary.csv}, figures, robustness CSVs, and diagnostic CSVs. Table~\ref{tab:allrmse} gives expected main RMSE values.
+\item \textbf{Pseudocode:} Separate \texttt{algorithm.txt} file in the project folder.
+\item \textbf{Hardware and runtime:} Fill in the measured CPU, RAM, and running time above before submission.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{liu2014}
+J. Liu, S. Du, C. Zhang, J. Zhu, K. Li, and J. Xue,
+``Probability Iterative Closest Point Algorithm for Position Estimation,''
+\emph{2014 IEEE 17th International Conference on Intelligent Transportation Systems},
+pp. 458--463, 2014.
+\url{https://doi.org/10.1109/ITSC.2014.6957732}.
+
+\bibitem{dataset}
+MPEG-7 Core Experiment CE-Shape-1 Test Set, Part B,
+\emph{Dataset information and download references},
+Universidad del Pa\'is Vasco / Euskal Herriko Unibertsitatea.
+\url{https://www.ehu.eus/ccwintco/index.php/MPEG-7_Core_Experiment_CE-Shape-1_Test_Set._Benchmarking_image_database_for_shape_recognition_techniques}.
+\end{thebibliography}
+
+\end{document}
