@@ -1,0 +1,32 @@
+{
+  "sweep": "noise",
+  "trials": 10,
+  "iterations": 35,
+  "seed": 42,
+  "dataset": "bun_zipper.ply",
+  "output": "results/extended_study",
+  "pilot": true,
+  "audit_only": false,
+  "values": [
+    0.0,
+    0.05
+  ],
+  "baseline": {
+    "points": 350,
+    "noise": 0.005,
+    "outliers": 0.1,
+    "overlap": 1.0,
+    "rotation": [
+      12.0,
+      -9.0,
+      15.0
+    ],
+    "translation_scale": 1.0
+  },
+  "actual_trials": 1,
+  "fixed_lambda": 1.4,
+  "fixed_initial_variance_scale": 0.2,
+  "pose_success": "rotation < 5 deg AND translation < 0.05 normalized units",
+  "normalization": "longest bbox side = 1; centered",
+  "notes": "Same sampled geometry and paired corruption seeds across conditions; not independent real scans. Rotation sweep is about Z only; translation sweep scales original vector. Hyperparameter sweeps exploratory."
+}

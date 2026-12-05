@@ -1,0 +1,3 @@
+value,method,direct_inlier_rmse_mean,direct_inlier_rmse_std,nn_all_rmse_mean,nn_all_rmse_std,nn_inlier_rmse_mean,nn_inlier_rmse_std,rotation_error_deg_mean,rotation_error_deg_std,translation_error_mean,translation_error_std,runtime_s_mean,runtime_s_std,effective_samples_mean,effective_samples_std,picp_weighted_rms_mean,picp_weighted_rms_std,iterations_mean,iterations_std,success_rate,trials
+0.025,PICP,0.013810638565428829,,0.08895663493323577,,0.013454089332790445,,1.491775656105816,,0.007669904241176193,,0.02754429998458363,,3.084787176012702,,0.000680971378118783,,35.0,,1.0,1
+0.4,PICP,0.008486660754428865,,0.0882613840874589,,0.008411049365537632,,0.08355679013444688,,0.00039551718715104386,,0.025371700001414865,,85.37021162895061,,0.004068710649506842,,35.0,,1.0,1
