@@ -1,0 +1,67 @@
+{
+  "dataset": "bun_zipper.ply",
+  "trials": 10,
+  "seed": 142,
+  "output": "results/final_validation",
+  "pilot": false,
+  "baseline": {
+    "points": 350,
+    "noise": 0.005,
+    "outliers": 0.1,
+    "overlap": 1.0,
+    "rotation": [
+      12.0,
+      -9.0,
+      15.0
+    ],
+    "translation_scale": 1.0
+  },
+  "scenarios": {
+    "baseline": {},
+    "high_noise": {
+      "noise": 0.05
+    },
+    "rotation_45": {
+      "rotation": [
+        0.0,
+        0.0,
+        45.0
+      ]
+    },
+    "rotation_60": {
+      "rotation": [
+        0.0,
+        0.0,
+        60.0
+      ]
+    },
+    "outliers_50": {
+      "outliers": 0.5
+    },
+    "overlap_50": {
+      "overlap": 0.5
+    }
+  },
+  "parameters": {
+    "PICP original": [
+      1.4,
+      0.2
+    ],
+    "PICP slow annealing": [
+      1.1,
+      0.05
+    ],
+    "PICP candidate": [
+      1.2,
+      0.05
+    ]
+  },
+  "iteration_budgets": [
+    35,
+    50,
+    100,
+    200
+  ],
+  "actual_trials": 10,
+  "note": "Same sampled points and corruption seeds for all methods and budgets; new seed relative to exploratory study. One reconstructed mesh per dataset; synthetic corruption."
+}

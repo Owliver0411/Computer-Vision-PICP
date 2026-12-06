@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "seed": 442,
+  "trials": 10,
+  "scenarios": [
+    "baseline",
+    "high_noise",
+    "outliers_50",
+    "overlap_50",
+    "z45",
+    "z60",
+    "x60",
+    "y60"
+  ],
+  "datasets": [
+    "bun_zipper.ply",
+    "dragon_vrip.ply"
+  ],
+  "methods": {
+    "ICP": [
+      null,
+      null,
+      35,
+      null
+    ],
+    "Soft-EM-ICP (simplified)": [
+      null,
+      null,
+      35,
+      null
+    ],
+    "PICP original": [
+      1.4,
+      0.2,
+      35,
+      null
+    ],
+    "PICP slow 50": [
+      1.1,
+      0.05,
+      50,
+      null
+    ],
+    "PICP slow 200": [
+      1.1,
+      0.05,
+      200,
+      null
+    ],
+    "PICP adaptive ESS": [
+      1.1,
+      0.05,
+      200,
+      0.4
+    ],
+    "PICP tuned": [
+      1.01,
+      0.4,
+      500,
+      null
+    ],
+    "PICP tuned adaptive ESS": [
+      1.01,
+      0.4,
+      500,
+      0.4
+    ]
+  },
+  "success": "rotation error < 5 degrees AND translation error < 0.05 normalized object units",
+  "sampling": "case_for from parameter search; paired geometry/corruption across methods, resampled per trial",
+  "runtime": "Native methods timed inside repository wrappers; adaptive variants include tracking and guard overhead; excludes data loading and external metric evaluation. Baselines each capped at 35 iterations.",
+  "bootstrap": "Resample trial blocks within each of the two fixed datasets, keeping all scenarios together; descriptive conditional uncertainty only.",
+  "guard": "Existing tracked_picp defaults: warmup 20, patience 3, window 5; ESS threshold 0.4; no ground truth used for stopping."
+}

@@ -1,0 +1,7 @@
+{
+  "lambda_anneal": 1.01,
+  "initial_variance_scale": 0.4,
+  "budget": 500,
+  "tuning_success_rate": 0.5,
+  "tuning_worst_dataset_success": 0.2
+}

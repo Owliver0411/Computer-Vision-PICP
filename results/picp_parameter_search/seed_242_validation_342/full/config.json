@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "trials": 10,
+  "screen_trials": 5,
+  "seed": 242,
+  "validation_seed": 342,
+  "pilot": false,
+  "actual_trials": 10,
+  "actual_screen_trials": 5,
+  "pairs": [
+    [
+      1.005,
+      0.05
+    ],
+    [
+      1.005,
+      0.2
+    ],
+    [
+      1.005,
+      0.4
+    ],
+    [
+      1.005,
+      0.8
+    ],
+    [
+      1.005,
+      1.0
+    ],
+    [
+      1.01,
+      0.05
+    ],
+    [
+      1.01,
+      0.2
+    ],
+    [
+      1.01,
+      0.4
+    ],
+    [
+      1.01,
+      0.8
+    ],
+    [
+      1.01,
+      1.0
+    ],
+    [
+      1.02,
+      0.05
+    ],
+    [
+      1.02,
+      0.2
+    ],
+    [
+      1.02,
+      0.4
+    ],
+    [
+      1.02,
+      0.8
+    ],
+    [
+      1.02,
+      1.0
+    ],
+    [
+      1.03,
+      0.05
+    ],
+    [
+      1.03,
+      0.2
+    ],
+    [
+      1.03,
+      0.4
+    ],
+    [
+      1.03,
+      0.8
+    ],
+    [
+      1.03,
+      1.0
+    ],
+    [
+      1.05,
+      0.05
+    ],
+    [
+      1.05,
+      0.2
+    ],
+    [
+      1.05,
+      0.4
+    ],
+    [
+      1.05,
+      0.8
+    ],
+    [
+      1.05,
+      1.0
+    ]
+  ],
+  "budgets": [
+    200,
+    500,
+    1000
+  ],
+  "datasets": [
+    "bun_zipper.ply",
+    "dragon_vrip.ply"
+  ],
+  "scenarios": [
+    "baseline",
+    "high_noise",
+    "outliers_50",
+    "overlap_50",
+    "z45",
+    "z60",
+    "x60",
+    "y60"
+  ],
+  "baseline": {
+    "points": 350,
+    "noise": 0.005,
+    "outliers": 0.1,
+    "overlap": 1.0,
+    "rotation": [
+      12.0,
+      -9.0,
+      15.0
+    ],
+    "translation_scale": 1.0
+  },
+  "pose_success": "rotation < 5 deg AND translation < 0.05 normalized units",
+  "sampling": "Paired across methods; resampled for each trial, identical to rotation diagnostics.",
+  "selection": "Screen all pairs at 500, keep top five pooled and anchor (1.01,.05). Refine at 200,500,1000. Select one pooled winner before held-out validation.",
+  "notes": "Native run_picp, ordinary convergence enabled; tuning restricted to Z60. No ESS stopping or new registration algorithm. Validation is not used for selection."
+}

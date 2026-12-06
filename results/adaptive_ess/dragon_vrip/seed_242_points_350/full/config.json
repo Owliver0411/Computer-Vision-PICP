@@ -1,0 +1,92 @@
+{
+  "dataset": "dragon_vrip.ply",
+  "trials": 10,
+  "seed": 242,
+  "points": 350,
+  "thresholds": [
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.4
+  ],
+  "pilot": false,
+  "actual_trials": 10,
+  "scenarios": {
+    "baseline": {},
+    "high_noise": {
+      "noise": 0.05
+    },
+    "rotation_45": {
+      "rotation": [
+        0.0,
+        0.0,
+        45.0
+      ]
+    },
+    "rotation_60": {
+      "rotation": [
+        0.0,
+        0.0,
+        60.0
+      ]
+    },
+    "outliers_50": {
+      "outliers": 0.5
+    },
+    "overlap_50": {
+      "overlap": 0.5
+    }
+  },
+  "methods": [
+    [
+      "Slow fixed 35",
+      35,
+      null
+    ],
+    [
+      "Slow fixed 50",
+      50,
+      null
+    ],
+    [
+      "Slow fixed 200",
+      200,
+      null
+    ],
+    [
+      "Adaptive ESS 0.05",
+      200,
+      0.05
+    ],
+    [
+      "Adaptive ESS 0.1",
+      200,
+      0.1
+    ],
+    [
+      "Adaptive ESS 0.2",
+      200,
+      0.2
+    ],
+    [
+      "Adaptive ESS 0.3",
+      200,
+      0.3
+    ],
+    [
+      "Adaptive ESS 0.4",
+      200,
+      0.4
+    ]
+  ],
+  "lambda_anneal": 1.1,
+  "initial_variance_scale": 0.05,
+  "warmup": 20,
+  "patience": 3,
+  "window": 5,
+  "median_relative_improvement": 0.01,
+  "rotation_step_deg": 0.1,
+  "translation_step": 0.001,
+  "selection": "last ESS-safe checkpoint; ground truth used only for evaluation; same sampled cloud within each dataset/run"
+}

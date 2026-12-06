@@ -1,0 +1,6 @@
+candidate,reference,paired_cases,both_success,both_failure,candidate_only,reference_only,difference_pp,bootstrap_low_pp,bootstrap_high_pp
+PICP tuned,PICP slow 50,160,111,23,24,2,13.750000000000002,9.375,18.125
+PICP tuned,PICP original,160,70,24,65,1,40.0,33.125,46.25
+PICP adaptive ESS,PICP slow 200,160,107,45,7,1,3.75,0.625,6.875000000000001
+PICP tuned adaptive ESS,PICP tuned,160,135,25,0,0,0.0,0.0,0.0
+PICP tuned adaptive ESS,Soft-EM-ICP (simplified),160,73,11,62,14,30.0,20.625,38.75
