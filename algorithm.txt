@@ -90,3 +90,136 @@ STANFORD BUNNY 3D EXTENSION (real scanned geometry; synthetic registration cases
 6. Compare errors to the known inverse 3D pose, direct inlier RMSE, common NN-RMSE and ESS.
 7. Save CSVs and 3D figures to results/3d_bunny. For 75% overlap, remove a top-z region from the source before steps 4-6.
 Note: this is synthetic registration of REAL scan geometry, not scan-to-scan alignment of independently recorded views.
+
+
+======================================================================
+ADDITIONAL 3D PICP EXPERIMENTS AND ADAPTIVE ESS STOPPING
+======================================================================
+
+This addendum describes the implemented 3D PICP update and the proposed
+ESS guard. It complements the original algorithm.txt; it does not
+replace the original 2D pseudocode or the reference ICP/Soft-EM-ICP.
+
+Inputs:
+  X: N x d source points, Y: M x d target points (d = 3 here).
+  lambda > 1, initial variance scale s > 0, iteration budget K.
+  tolerance tau = 1e-5; optional relative ESS threshold eta in (0,1).
+Outputs:
+  Aligned source A, estimated rigid pose R,t, final weights p,
+  selected iteration, and (for the instrumented variant) trace and
+  stopping reason. The actual tracked_picp function returns A, p,
+  selected iteration, weighted RMS, trace, reason; pose is recovered
+  for evaluation with get_pose/evaluate_3d.
+
+Weighted rigid transformation (row-vector point convention):
+  1. Normalize the nonnegative weights so sum_i p_i = 1.
+  2. Compute centroids cx = sum_i p_i X_i, cy = sum_i p_i Ymatch_i.
+  3. H = (X-cx)^T diag(p) (Ymatch-cy).
+  4. U,S,V^T = SVD(H); D = diag(1,...,1,det(V U^T)).
+  5. R = V D U^T; t = cy - R cx (centroids as column vectors).
+     This enforces R^T R = I and det(R) = +1.
+  6. A = X R^T + t (t broadcast across rows).
+
+PICP (native update; no ESS stopping if eta is absent):
+  Build KD-tree of Y.
+  A = X; p_i = 1/N; R_old = I; t_old = 0.
+  variance = max(s * sum_j (max(Y_j)-min(Y_j))^2, machine epsilon).
+  weighted_old = undefined; trace = empty.
+  safe_checkpoint = none; low_count = 0; reason = budget.
+
+  FOR k = 1,...,K:
+    matched_i = nearest_neighbor(A_i, Y).
+    (R,t) = weighted_rigid_transformation(X, matched, p).
+    A = X R^T + t.
+    e_i = squared_norm(A_i - matched_i).
+    em_variance = sum_i p_i e_i / d.
+    cooled = variance / lambda.
+    IF cooled > em_variance:
+      variance = cooled.
+    ELSE:
+      variance = max(em_variance, 1e-4).
+    END IF
+    # The 1e-4 branch-specific safeguard is in the repository; the
+    # ideal paper update is max(cooled, em_variance). It is not a
+    # global lower bound on variance in this implementation.
+    log_w_i = -e_i / (2 * variance).
+    p_i = exp(log_w_i - max_j log_w_j).
+    p = p / sum_i p_i.
+    weighted_RMS = sqrt(sum_i p_i e_i).
+
+    IF instrumentation / ESS guard enabled:
+      dist_i = distance(A_i, nearest_neighbor(A_i,Y)).
+      median_NN = median_i dist_i; NN_RMSE = sqrt(mean_i dist_i^2).
+      ESS = 1 / sum_i p_i^2; relative_ESS = ESS / N.
+      dR = geodesic_angle_degrees(R R_old^T).
+      dt = norm(t - t_old); R_old = R; t_old = t.
+      Append k, variance, ESS, relative_ESS, median_NN, NN_RMSE,
+             weighted_RMS, dR, dt to trace.
+
+      IF eta is supplied:
+        IF relative_ESS >= eta:
+          safe_checkpoint = copy(A, p, k, weighted_RMS).
+          low_count = 0.
+        ELSE:
+          low_count = low_count + 1.
+        END IF
+        IF k >= 20 AND k >= 6 AND low_count >= 3
+           AND safe_checkpoint exists:
+          old_median = median_NN at iteration k-5.
+          improvement = (old_median - median_NN) / max(old_median,1e-12).
+          stable_pose = (dR < 0.1 degrees AND dt < 0.001).
+          IF improvement < 0.01 OR stable_pose:
+            reason = ess_guard.
+            RETURN safe_checkpoint, full trace, reason.
+          END IF
+        END IF
+      END IF
+    END IF
+
+    IF k > 1 AND abs(weighted_old - weighted_RMS) < tau:
+      reason = weighted_rms_convergence; BREAK.
+    END IF
+    weighted_old = weighted_RMS.
+  END FOR
+  RETURN final A, p, selected iteration k, weighted_RMS, trace, reason.
+
+Notes:
+  - The native and unguarded instrumented PICP implementations are
+    compared in numerical parity checks in the experiment scripts.
+  - Adaptive ESS does not use ground truth, inlier labels or a known
+    noise level. Returning the last ESS-safe checkpoint does not
+    guarantee that the checkpoint is geometrically correct.
+  - The actual iteration count can exceed the selected iteration
+    because several low-ESS iterations are needed to trigger the guard.
+  - Ground truth is used only in evaluation and diagnostic controls.
+    Pose success means rotation error < 5 degrees AND translation
+    error < 0.05 normalized object units. Direct inlier RMSE is
+    calculated from the known original point correspondences.
+
+Fixed configurations in the final comparison (seed 442):
+  PICP original            lambda=1.4,  s=0.20, K=35,  guard off
+  PICP slow 50             lambda=1.1,  s=0.05, K=50,  guard off
+  PICP slow 200            lambda=1.1,  s=0.05, K=200, guard off
+  PICP adaptive ESS        lambda=1.1,  s=0.05, K=200, eta=0.40
+  PICP tuned               lambda=1.01, s=0.40, K=500, guard off
+  PICP tuned adaptive ESS  lambda=1.01, s=0.40, K=500, eta=0.40
+  ICP and simplified Soft-EM-ICP: K=35 each.
+
+Parameter selection procedure (run_picp_parameter_search.py):
+  Screen all 25 lambda/scale pairs at K=500 on Z60, seed 242,
+  five trials per dataset. Keep the top five pooled configurations
+  plus the anchor (1.01,0.05) if it is not already present.
+  Refine the shortlist at K=200,500,1000, ten trials per dataset.
+  Select a configuration using the refinement ranking, then validate
+  it on seed 342 across eight scenarios without using that validation
+  to select the winner. The final eight-method comparison freezes the
+  selected parameters before using seed 442. Both datasets are fixed
+  geometries; new seeds do not constitute new unseen objects.
+
+Implementation map:
+  code/main.py                       native PICP and weighted SVD
+  code/experiment_3d.py              case generation and evaluation
+  run_adaptive_ess.py                tracked_picp and ESS guard
+  run_rotation_diagnostics.py        iteration diagnostics and oracle
+  run_picp_parameter_search.py       screening/refinement/validation
+  run_final_comparison.py            final paired benchmark

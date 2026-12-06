@@ -7,3 +7,13 @@ __pycache__/
 
 # Pytest cache
 .pytest_cache/
+
+# Local reproduction workspaces
+reproduction_runs/
+
+# Pilot experiments
+results/**/pilot/
+results/**/*_pilot/
+
+# Locally downloaded Stanford Dragon
+data/3d/dragon_vrip.ply
