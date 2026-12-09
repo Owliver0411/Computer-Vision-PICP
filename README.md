@@ -3,7 +3,7 @@
 **Course:** Computer Vision, Vrije Universiteit Brussel  
 **Paper:** Liu, J., Du, S., Zhang, C., Zhu, J., Li, K., and Xue, J. (2014). *Probability Iterative Closest Point Algorithm for Position Estimation*, ITSC, pp. 458–463. DOI: [10.1109/ITSC.2014.6957732](https://doi.org/10.1109/ITSC.2014.6957732). Original paper in `PICP.pdf`.
 
-**Team:** [Add the names and order of all three students before submission.]  
+**Team:** Leon Mathew, Stefanni Corrales, Alessandro De Sessa.  
 **Experimental environment:** Windows (PowerShell), Intel Core i7-1065G7 @ 1.30 GHz (4 physical cores, 8 logical processors), 11.75 GiB reported physical RAM, Python 3.13.7 in `.venv`. Registration is CPU-based; no GPU is required. Wall-clock time for the complete reproduction workflow has not yet been measured.
 
 ## What we implemented
