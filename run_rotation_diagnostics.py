@@ -104,7 +104,13 @@ def create_case(cloud, c, seed, trial):
         # A fixed max-size draw gives nested point subsets in the density sweep.
         idx = np.random.default_rng(np.random.SeedSequence([seed,trial,839])).choice(
             len(cloud), min(2000,len(cloud)), replace=False)[:n]
-    angles = tuple(c['angle_deg'] if ax == c['axis'] else 0. for ax in 'xyz')
+    if c['group'] in ('angle', 'axis', 'reproduction'):
+        angles = tuple(
+            c['angle_deg'] if ax == c['axis'] else 0.
+            for ax in 'xyz'
+        )
+    else:
+        angles = BASE['rotation']
     cfg = dict(BASE, points=n, rotation=angles, noise=c['noise'],
                outliers=c['outliers'], translation_scale=c['translation_scale'], overlap=1.)
     return make_case(cloud[idx], seed+trial, cfg)
