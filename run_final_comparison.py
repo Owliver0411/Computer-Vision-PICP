@@ -1,6 +1,12 @@
-"""Final paired comparison of existing ICP, Soft-EM-ICP and PICP variants.
-Place in PICP-Workspace next to run_adaptive_ess.py and run_picp_parameter_search.py.
-No edits to the repository algorithms. Checkpoints allow resuming the same command.
+"""Paired comparison of existing ICP, simplified Soft-EM-ICP and PICP variants.
+
+With --pilot, this compares 8 methods on 2 scenarios (baseline and a 60-degree
+Z rotation) for each of 2 datasets (Stanford Bunny and Dragon): 2 x 2 x 8 = 32
+registrations, or 4 cases per method. Without --pilot, the default is 10 trials
+over all 8 scenarios and both datasets.
+
+Checkpoints allow resuming the same command. This script does not change the
+registration algorithms.
 """
 import argparse
 import json
@@ -28,6 +34,16 @@ METHODS = {
     'PICP adaptive ESS': (1.1, .05, 200, .40),
     'PICP tuned': (1.01, .40, 500, None),
     'PICP tuned adaptive ESS': (1.01, .40, 500, .40),
+}
+METHOD_DESCRIPTIONS = {
+    'ICP': 'Hard nearest-neighbour matches; unweighted rigid SVD updates; 35-iteration cap.',
+    'Soft-EM-ICP (simplified)': 'Gaussian soft assignments to target points, then rigid SVD updates; fixed variance cooling; simplified baseline, not full EM-ICP.',
+    'PICP original': 'PICP probability-weighted rigid updates with the original comparison settings (lambda=1.4, variance scale=0.20; 35-iteration cap).',
+    'PICP slow 50': 'PICP with slower annealing settings (lambda=1.1, variance scale=0.05; 50-iteration cap).',
+    'PICP slow 200': 'Same slower PICP settings with a 200-iteration cap.',
+    'PICP adaptive ESS': 'Slower PICP settings with an ESS-based early-stop guard at relative ESS 0.40; 200-iteration cap.',
+    'PICP tuned': 'PICP using parameters selected before this validation (lambda=1.01, variance scale=0.40; 500-iteration cap).',
+    'PICP tuned adaptive ESS': 'Tuned PICP settings with an ESS-based early-stop guard at relative ESS 0.40; 500-iteration cap.',
 }
 METRICS = ['direct_inlier_rmse','nn_all_rmse','nn_inlier_rmse','rotation_error_deg',
            'translation_error','runtime_s','iterations','selected_iteration','effective_samples',
@@ -149,7 +165,14 @@ def main():
     trials=1 if a.pilot else a.trials
     scenarios=['baseline','z60'] if a.pilot else list(SCENARIOS)
     folder=ROOT/'results'/'final_comparison'/f'seed_{a.seed}'/('pilot' if a.pilot else 'full')
+    print(f"Scope: {len(scenarios)} scenarios x {len(DATASETS)} datasets x {trials} trial(s) x {len(METHODS)} methods = {len(scenarios)*len(DATASETS)*trials*len(METHODS)} registrations.",flush=True)
+    if a.pilot:
+        print('Pilot cases: baseline and z60 (60-degree Z rotation), on Stanford Bunny and Dragon; 4 cases per method, so success rates change in 25-point steps.',flush=True)
+    print('Methods:',flush=True)
+    for method, description in METHOD_DESCRIPTIONS.items():
+        print(f'  {method}: {description}',flush=True)
     config=dict(version=1,seed=a.seed,trials=trials,scenarios=scenarios,datasets=DATASETS,methods=METHODS,
+                method_descriptions=METHOD_DESCRIPTIONS,
                 success='rotation error < 5 degrees AND translation error < 0.05 normalized object units',
                 sampling='case_for from parameter search; paired geometry/corruption across methods, resampled per trial',
                 runtime='Native methods timed inside repository wrappers; adaptive variants include tracking and guard overhead; excludes data loading and external metric evaluation. Baselines each capped at 35 iterations.',

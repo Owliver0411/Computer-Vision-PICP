@@ -15,6 +15,30 @@ from run_final_validation import SCENARIOS
 from main import run_picp, compute_svd_transformation
 import matplotlib.pyplot as plt
 
+GUARD_EXPLANATION = (
+    'Relative ESS = ESS / number of source points; ESS = 1/sum(p_i^2).\n'
+    'Trigger: after a 20-iteration warmup, relative ESS stays below its '
+    'threshold for 3 iterations, and either median NN error improves by '
+    'less than 1% over 5 steps or the pose update is small (<0.1 degree and '
+    '<0.001 normalized units).\n'
+    'Action: return the latest checkpoint that met the ESS threshold. '
+    'Ground truth is not used to stop.'
+)
+PARITY_EXPLANATION = (
+    'With the guard disabled, instrumented PICP is compared with repository '
+    'PICP on identical inputs: aligned points, probabilities, per-iteration '
+    'NN-RMSE and weighted RMS, and iteration count. A pass means tracking '
+    'did not change these runs; it does not prove general correctness.'
+)
+SCENARIO_DESCRIPTIONS = {
+    'baseline': 'Default settings: 10% outliers, 100% overlap, 0.005 noise, and the standard pose.',
+    'high_noise': 'Higher Gaussian noise: standard deviation 0.05 per coordinate.',
+    'outliers_50': 'Half of the source points are displaced outliers.',
+    'rotation_45': '45-degree rotation about the Z axis.',
+    'rotation_60': '60-degree rotation about the Z axis.',
+    'overlap_50': 'Only 50% of the source surface is retained.',
+}
+
 
 def tracked_picp(source, target, budget=200, threshold=None, lam=1.1,
                  scale=.05, tolerance=1e-5, warmup=20, patience=3, window=5):
@@ -104,16 +128,38 @@ def main():
     scenarios={k:SCENARIOS[k] for k in ('baseline','high_noise','outliers_50','rotation_45')} if a.pilot else SCENARIOS
     trials=1 if a.pilot else a.trials
     methods=[(f'Slow fixed {b}',b,None) for b in (35,50,200)] + [(f'Adaptive ESS {t:g}',200,t) for t in a.thresholds]
+    method_descriptions={}
+    for name,budget,threshold in methods:
+        if threshold is None:
+            method_descriptions[name]=(f'PICP with lambda=1.1 and initial variance scale=0.05; '
+                f'maximum {budget} iterations, ordinary weighted-RMS convergence, no ESS guard.')
+        else:
+            method_descriptions[name]=(f'PICP with lambda=1.1 and initial variance scale=0.05; '
+                f'maximum {budget} iterations and relative ESS threshold {threshold:g}; '
+                'uses the ESS guard described below.')
+    case_count=len(scenarios)*trials
+    print(f'Experiment scope: {len(scenarios)} scenarios x {trials} trial(s) = '
+          f'{case_count} cases per method; {len(methods)} methods = '
+          f'{case_count*len(methods)} method results.',flush=True)
+    print('Scenarios in this comparison:',flush=True)
+    for name in scenarios: print(f'  {name}: {SCENARIO_DESCRIPTIONS[name]}',flush=True)
+    print('Success rule: rotation error < 5 degrees AND translation error < '
+          '0.05 normalized object units.',flush=True)
     folder=ROOT/'results'/'adaptive_ess'/Path(a.dataset).stem/f'seed_{a.seed}_points_{a.points}'/('pilot' if a.pilot else 'full')
     if folder.exists(): raise FileExistsError(f'Output already exists: {folder}. Rename it or use a new seed.')
     # Check parity before creating output directory.
     points=cloud[np.random.default_rng(a.seed).choice(len(cloud),a.points,replace=False)]
     for overrides in scenarios.values():
         parity_check(make_case(points,a.seed,dict(BASE,points=a.points,**overrides)))
-    print('Parity check passed: unguarded traced PICP matches repository PICP.',flush=True)
+    print('Method descriptions:',flush=True)
+    for name,description in method_descriptions.items(): print(f'  {name}: {description}',flush=True)
+    print(f'ESS guard:\n{GUARD_EXPLANATION}',flush=True)
+    print(f'Parity check passed:\n{PARITY_EXPLANATION}',flush=True)
     folder.mkdir(parents=True)
     (folder/'config.json').write_text(json.dumps(dict(vars(a),actual_trials=trials,scenarios=scenarios,
-        methods=methods,lambda_anneal=1.1,initial_variance_scale=.05,warmup=20,patience=3,window=5,
+        methods=methods,method_descriptions=method_descriptions,
+        guard_explanation=GUARD_EXPLANATION,parity_explanation=PARITY_EXPLANATION,
+        lambda_anneal=1.1,initial_variance_scale=.05,warmup=20,patience=3,window=5,
         median_relative_improvement=.01,rotation_step_deg=.1,translation_step=.001,
         selection='last ESS-safe checkpoint; ground truth used only for evaluation; same sampled cloud within each dataset/run'),indent=2))
     rows=[]; traces=[]
@@ -142,18 +188,49 @@ def main():
     s=g[METRICS+['selected_iteration']].agg(['mean','std']); s.columns=['_'.join(c) for c in s.columns]
     s['success_rate']=g.pose_success.mean(); s['trials']=g.size(); s['guard_rate']=g.guard_triggered.mean()
     s=s.reset_index(); s.to_csv(folder/'summary.csv',index=False)
-    overall=df.groupby('method').agg(success_rate=('pose_success','mean'),rmse=('direct_inlier_rmse','mean'),iterations=('iterations','mean'),guard_rate=('guard_triggered','mean')).sort_values('success_rate',ascending=False)
-    overall.to_csv(folder/'overall.csv'); print(overall.to_string(),flush=True)
-    for metric in ('success_rate','direct_inlier_rmse_mean','effective_samples_mean'):
-        ax=s.pivot(index='scenario',columns='method',values=metric).plot(kind='bar',figsize=(12,6))
-        ax.set_ylabel(metric); ax.legend(fontsize=8); ax.figure.tight_layout(); ax.figure.savefig(folder/f'{metric}.png',dpi=150); plt.close(ax.figure)
+    overall=df.groupby('method').agg(
+        cases=('pose_success','size'),
+        success_rate=('pose_success','mean'),
+        direct_inlier_rmse_mean=('direct_inlier_rmse','mean'),
+        iterations_mean=('iterations','mean'),
+        guard_rate=('guard_triggered','mean'),
+    ).sort_values('success_rate',ascending=False)
+    print(f'Overall table aggregates all {len(scenarios)} scenarios and {trials} trials per scenario '
+          f'({case_count} cases per method). Per-scenario breakdowns are in summary.csv.',flush=True)
+    print('Each direct-inlier RMSE value is the average of that method\'s case-level RMSE '
+          'across those scenarios and trials.',flush=True)
+    print('success_rate is the fraction meeting the rule: rotation error < 5 degrees AND '
+          'translation error < 0.05 normalized object units; '
+          'direct_inlier_rmse_mean compares aligned source points with their known true inlier partners; '
+          'guard_rate is the fraction stopped by the ESS guard.',flush=True)
+    display_overall=overall.rename(columns={'success_rate':'success_rate (rot<5deg, trans<0.05)'})
+    display_overall.to_csv(folder/'overall.csv')
+    print(display_overall.to_string(),flush=True)
+    plot_labels={
+        'success_rate':'Pose success rate (%)',
+        'direct_inlier_rmse_mean':'Mean direct-inlier RMSE (normalized object units)',
+        'effective_samples_mean':'Mean effective sample size',
+    }
+    for metric in plot_labels:
+        plot_data=s.pivot(index='scenario',columns='method',values=metric)
+        if metric=='success_rate':
+            plot_data=plot_data*100
+        ax=plot_data.plot(kind='bar',figsize=(12,6))
+        if metric=='success_rate':
+            ax.set_ylim(0,105)
+        ax.set_title(f'Adaptive ESS comparison: {plot_labels[metric]}')
+        ax.set_ylabel(plot_labels[metric]); ax.legend(fontsize=8); ax.figure.tight_layout(); ax.figure.savefig(folder/f'{metric}.png',dpi=150); plt.close(ax.figure)
     tr=pd.DataFrame(traces)
     for scenario in scenarios:
         fig,axes=plt.subplots(3,1,figsize=(10,10),sharex=True)
         subset=tr[(tr.scenario==scenario)&(tr.trial==0)]
         for method,d in subset.groupby('method'):
+            trace_labels={'relative_ess':'Relative ESS',
+                          'variance':'PICP variance (normalized units squared)',
+                          'median_nn':'Median nearest-neighbour distance (normalized units)'}
             for ax,metric in zip(axes,('relative_ess','variance','median_nn')):
-                ax.plot(d.iteration,d[metric],label=method); ax.set_ylabel(metric)
+                ax.plot(d.iteration,d[metric],label=method); ax.set_ylabel(trace_labels[metric])
+        axes[0].set_title(f'{scenario}: ESS guard diagnostics (trial 1)')
         axes[1].set_yscale('log'); axes[-1].set_xlabel('Iteration'); axes[0].legend(fontsize=7,ncol=2)
         fig.tight_layout(); fig.savefig(folder/f'{scenario}_trace_trial0.png',dpi=150); plt.close(fig)
     print('Saved:',folder, 'with',len(df),'method results',flush=True)

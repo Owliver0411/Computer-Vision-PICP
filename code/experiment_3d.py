@@ -253,8 +253,10 @@ def main(argv=None):
                     all_rows.append({'shape':shape,'seed':seed,'trial':trial,
                         'outlier_rate':outlier,'overlap':args.overlap,'sampled_target_points':len(points),
                         'source_points':len(case['source']),**row})
-                print(f'  outliers={outlier:.0%} trial={trial+1}/{args.trials}: '+
-                      ', '.join(f'{x["method"].split(" (")[0]} {x["direct_inlier_rmse"]:.3f}' for x in result),flush=True)
+                print(f'  outliers={outlier:.0%} trial={trial+1}/{args.trials}: '
+                      f'Direct-inlier RMSE (normalized units): '+
+                      ', '.join(f'{x["method"]} {x["direct_inlier_rmse"]:.3f}' for x in result),
+                      flush=True)
                 if trial==0:
                     name=f'{shape}_{int(outlier*100)}pct'
                     plot_3d_registration(case,aligned,output/'figures'/f'{name}_registration.png',

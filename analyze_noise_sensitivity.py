@@ -12,6 +12,12 @@ OUTPUT_DIR = RESULTS_DIR / "analysis"
 
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
+TEST_DESCRIPTION = (
+    "Adds independent Gaussian noise to each source-point coordinate; "
+    "noise_std is the standard deviation in normalized object units. "
+    "Other experiment settings are held fixed."
+)
+
 
 # 2. Define experimental noise levels
 experiments = {
@@ -46,7 +52,7 @@ combined.to_csv(
 
 # 4. Define metrics to visualize
 metrics = {
-    "direct_inlier_rmse": "Direct Inlier RMSE",
+    "direct_inlier_rmse": "Direct-inlier RMSE (normalized object units)",
     "rotation_error_deg": "Rotation Error (degrees)",
     "translation_error": "Translation Error",
     "runtime_s": "Runtime (seconds)",
@@ -81,7 +87,7 @@ for metric, ylabel in metrics.items():
 
     plt.xlabel("Gaussian Noise Standard Deviation")
     plt.ylabel(ylabel)
-    plt.title(f"Gaussian Noise Sensitivity - {ylabel}")
+    plt.title(f"Gaussian noise sensitivity - {ylabel}\nTest: {TEST_DESCRIPTION}")
     plt.grid(alpha=0.3)
     plt.legend()
     plt.tight_layout()
@@ -111,7 +117,7 @@ for method, group in combined.groupby("method"):
 
 plt.xlabel("Gaussian Noise Standard Deviation")
 plt.ylabel("Success Rate (%)")
-plt.title("Gaussian Noise Sensitivity - Success Rate")
+plt.title(f"Gaussian noise sensitivity - Success rate\nTest: {TEST_DESCRIPTION}")
 plt.ylim(0, 105)
 plt.grid(alpha=0.3)
 plt.legend()
@@ -132,7 +138,9 @@ rmse_table = combined.pivot(
     values="direct_inlier_rmse_mean"
 )
 
-print("\nGaussian Noise Sensitivity - Mean RMSE")
+print("\nGaussian noise sensitivity test:")
+print(TEST_DESCRIPTION)
+print("Mean direct-inlier RMSE (normalized object units), by noise level and method:")
 print(rmse_table.to_string())
 
 rmse_table.to_csv(OUTPUT_DIR / "rmse_comparison.csv")

@@ -625,11 +625,14 @@ def main() -> None:
             print(
                 f"  Trial {trial + 1}/{NUM_TRIALS}: "
                 f"NN-RMSE all (ICP/Soft-EM/PICP) = "
-                f"{icp_metrics['NN_RMSE_All']:.3f} / "
-                f"{em_metrics['NN_RMSE_All']:.3f} / "
+                f"{icp_metrics['NN_RMSE_All']:.3f}/"
+                f"{em_metrics['NN_RMSE_All']:.3f}/"
                 f"{picp_metrics['NN_RMSE_All']:.3f}; "
+                f"Direct-inlier RMSE (ICP/Soft-EM/PICP) = "
+                f"{icp_metrics['Direct_RMSE_Inliers']:.3f}/"
+                f"{em_metrics['Direct_RMSE_Inliers']:.3f}/"
+                f"{picp_metrics['Direct_RMSE_Inliers']:.3f}; "
                 f"PICP inlier NN-RMSE = {picp_metrics['NN_RMSE_Inliers']:.3f}; "
-                f"PICP direct inlier RMSE = {picp_metrics['Direct_RMSE_Inliers']:.3f}; "
                 f"PICP weighted RMS = {picp_weighted_history[-1]:.4f}; "
                 f"PICP effective samples = {1.0 / np.sum(picp_probabilities ** 2):.1f}"
             )
@@ -689,9 +692,10 @@ def main() -> None:
     print(f"  Mean/std summary:    {summary_path}")
     if apple_figure_written:
         print(f"  Figures:             {FIGURES_PATH}")
-    print("\nImportant: compare algorithms using the common NN-RMSE columns.")
-    print("PICP_Weighted_RMS is the paper-defined weighted objective and must be")
-    print("reported separately, not directly compared with unweighted RMSE.")
+    print("\nCompare algorithms using the shared unweighted NN-RMSE columns and Direct_RMSE_Inliers.")
+    print("NN-RMSE measures nearest-target distance; Direct_RMSE_Inliers uses the known")
+    print("synthetic inlier correspondences. PICP_Weighted_RMS is the paper-defined")
+    print("weighted objective; report it separately from either unweighted RMSE metric.")
 
 
 if __name__ == "__main__":

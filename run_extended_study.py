@@ -39,6 +39,28 @@ LABELS = {'noise':'Gaussian noise standard deviation', 'rotation':'Z-axis rotati
           'translation_scale':'Translation multiplier', 'outliers':'Outlier fraction',
           'overlap':'Retained source fraction', 'points':'Number of target points',
           'lambda':'Annealing coefficient', 'initial_variance_scale':'Initial variance scale'}
+SWEEP_DESCRIPTIONS = {
+    'noise': 'Adds independent Gaussian noise to source coordinates; values are standard deviations in normalized object units.',
+    'rotation': 'Changes the source rotation about Z only; the listed values are degrees.',
+    'translation_scale': 'Multiplies the fixed translation vector; 0 removes translation and 1 is the baseline.',
+    'outliers': 'Changes the fraction of source points displaced as outliers.',
+    'overlap': 'Changes the fraction of the source surface retained; lower values remove more high-Z points.',
+    'points': 'Changes how many points are sampled from the same object surface.',
+    'lambda': 'Changes PICP\'s annealing coefficient while keeping its initial variance scale fixed.',
+    'initial_variance_scale': 'Changes PICP\'s initial variance scale while keeping its annealing coefficient fixed.',
+}
+METRIC_LABELS = {
+    'direct_inlier_rmse': 'Direct-inlier RMSE (normalized object units)',
+    'nn_all_rmse': 'All-point nearest-neighbour RMSE (normalized object units)',
+    'nn_inlier_rmse': 'Inlier nearest-neighbour RMSE (normalized object units)',
+    'rotation_error_deg': 'Rotation error (degrees)',
+    'translation_error': 'Translation error (normalized object units)',
+    'runtime_s': 'Runtime (seconds)',
+    'effective_samples': 'Effective sample size',
+    'picp_weighted_rms': 'PICP weighted RMS (normalized object units)',
+    'iterations': 'Iterations',
+    'success_rate': 'Pose success rate (%)',
+}
 
 
 def audit():
@@ -107,11 +129,17 @@ def plots_and_summary(df, folder, sweep):
                 ax.errorbar(data.value,y,yerr=data[metric+'_std'].fillna(0),marker='o',capsize=3,label=method)
                 plotted=True
         if plotted:
-            ax.set(xlabel=LABELS[sweep],ylabel='Pose success (%)' if metric=='success_rate' else metric.replace('_',' '),title=f'{LABELS[sweep]} sensitivity')
+            ax.set(xlabel=LABELS[sweep],
+                   ylabel=METRIC_LABELS[metric],
+                   title=f'{LABELS[sweep]} sensitivity: {METRIC_LABELS[metric]}\nTest: {SWEEP_DESCRIPTIONS[sweep]}')
             ax.grid(alpha=.25); ax.legend(fontsize=8); fig.tight_layout()
             fig.savefig(folder/f'{metric}.png',dpi=180)
         plt.close(fig)
-    print(summary.pivot(index='value',columns='method',values='direct_inlier_rmse_mean').to_string())
+    rmse_table=summary.pivot(index='value',columns='method',values='direct_inlier_rmse_mean')
+    rmse_table.index.name=LABELS[sweep]
+    print(f'\n{sweep} test: {SWEEP_DESCRIPTIONS[sweep]}',flush=True)
+    print('Mean direct-inlier RMSE (normalized object units), by setting and method:',flush=True)
+    print(rmse_table.to_string(float_format=lambda value: f'{value:.6f}'),flush=True)
 
 
 def main():
@@ -141,7 +169,8 @@ def main():
         folder=output/Path(args.dataset).stem/sweep
         if folder.exists(): raise FileExistsError(f'{folder} already exists; choose a different --output to avoid overwriting')
         folder.mkdir(parents=True)
-        config=dict(vars(args), sweep=sweep, values=values, baseline=BASE,
+        config=dict(vars(args), sweep=sweep, sweep_description=SWEEP_DESCRIPTIONS[sweep],
+                    values=values, baseline=BASE,
                     actual_trials=1 if args.pilot else args.trials,
                     fixed_lambda=1.4,fixed_initial_variance_scale=.20,
                     pose_success='rotation < 5 deg AND translation < 0.05 normalized units',

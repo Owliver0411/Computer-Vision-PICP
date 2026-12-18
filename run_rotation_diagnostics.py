@@ -20,6 +20,39 @@ import matplotlib.pyplot as plt
 DATASETS = ('bun_zipper.ply', 'dragon_vrip.ply')
 PARAMS = {'slow': (1.1, .05), 'original': (1.4, .20)}
 TOL = 1e-5
+GROUP_DESCRIPTIONS = {
+    'reproduction': 'Repeat the fixed-sample 60-degree Z-rotation cases for the slow and original PICP settings.',
+    'angle': 'Vary the Z-axis rotation angle for both PICP settings.',
+    'isolation': 'With a 60-degree Z rotation, test translation, noise, and outliers separately and together.',
+    'convergence': 'Compare iteration limits and the usual weighted-RMS stopping rule for both PICP settings.',
+    'axis': 'Compare 60-degree rotations about the X, Y, and Z axes.',
+    'density': 'Vary the number of sampled points in the cloud.',
+    'variance': 'Vary PICP initial variance scale, keeping the slow annealing coefficient.',
+    'lambda': 'Vary PICP annealing coefficient, keeping the slow initial variance scale.',
+}
+
+
+def describe_condition(c):
+    method = 'slow PICP' if c['method'] == 'slow' else 'original PICP'
+    if c['group'] == 'reproduction':
+        return f'fixed sample; {method}; 60-degree Z rotation'
+    if c['group'] == 'angle':
+        return f'{method}; {c["angle_deg"]:g}-degree Z rotation'
+    if c['group'] == 'isolation':
+        return (f'{method}; 60-degree Z rotation; translation scale={c["translation_scale"]:g}, '
+                f'noise SD={c["noise"]:g}, outliers={c["outliers"]:.0%}')
+    if c['group'] == 'convergence':
+        stop = 'weighted-RMS stopping on' if c['rms_stopping'] else 'weighted-RMS stopping off'
+        return f'{method}; iteration cap={c["budget"]}; {stop}'
+    if c['group'] == 'axis':
+        return f'60-degree rotation about {c["axis"].upper()} axis'
+    if c['group'] == 'density':
+        return f'{c["points"]} sampled points'
+    if c['group'] == 'variance':
+        return f'initial variance scale={c["initial_variance_scale"]:g}; lambda=1.1'
+    if c['group'] == 'lambda':
+        return f'lambda={c["lambda_anneal"]:g}; initial variance scale=0.05'
+    return c['condition']
 
 
 def conditions():
@@ -302,6 +335,10 @@ def main():
                'Full runs exploratory; use independent seed for confirmation after selection.'])
     (folder/'config.json').write_text(json.dumps(config,indent=2),encoding='utf-8')
     print(f'Running {len(datasets)*len(selected)*trials} registrations. Output: {folder}',flush=True)
+    print('Group key: the first label (before /) names the type of test; the condition is the specific setting.',flush=True)
+    print('Test groups:',flush=True)
+    for group in dict.fromkeys(c['group'] for c in selected):
+        print(f'  {group}: {GROUP_DESCRIPTIONS[group]}',flush=True)
     rows=[]; writer=None
     with gzip.open(folder/'iteration_trace.csv.gz','wt',newline='',encoding='utf-8') as f:
         for dataset,cloud in clouds.items():
@@ -339,7 +376,8 @@ def main():
                             plot_cloud(case,aligned,folder/'figures'/f'{stem}_alignment.png',stem)
                         plotted=True
                 f.flush(); pd.DataFrame(rows).to_csv(folder/'trials.csv',index=False)
-                print(f'{dataset} {j}/{len(selected)} {c["group"]}/{c["condition"]} complete',flush=True)
+                print(f'{dataset} {j}/{len(selected)} {c["group"]}/{c["condition"]}: '
+                      f'{describe_condition(c)} complete',flush=True)
     s=summarize(pd.DataFrame(rows),folder)
     print(s[['dataset','group','condition','success_rate','rotation_error_deg_mean','ever_success_rate']].to_string(index=False),flush=True)
     print(f'Saved: {folder} ({len(rows)} registrations)',flush=True)
