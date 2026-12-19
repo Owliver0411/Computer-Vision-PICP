@@ -4,7 +4,7 @@
 **Paper:** Liu, J., Du, S., Zhang, C., Zhu, J., Li, K., and Xue, J. (2014). *Probability Iterative Closest Point Algorithm for Position Estimation*, ITSC, pp. 458–463. DOI: [10.1109/ITSC.2014.6957732](https://doi.org/10.1109/ITSC.2014.6957732). Original paper in `PICP.pdf`.
 
 **Team:** Leon Mathew, Stefanni Corrales, Alessandro De Sessa.  
-**Experimental environment:** Windows (PowerShell), Intel Core i7-1065G7 @ 1.30 GHz (4 physical cores, 8 logical processors), 11.75 GiB reported physical RAM, Python 3.13.7 in `.venv`. Registration is CPU-based; no GPU is required. Wall-clock time for the complete reproduction workflow has not yet been measured.
+**Experimental environment:** Windows (PowerShell), Intel Core i7-1065G7 @ 1.30 GHz (4 physical cores, 8 logical processors), 11.75 GiB reported physical RAM, Python 3.13.7 in `.venv`. Registration is CPU-based; no GPU is required.
 
 ## What we implemented
 
@@ -42,9 +42,9 @@ Open3D is **optional** (only for external interactive viewing); the included pro
 
 ## One-command reproduction
 
-Install the requirements and obtain the Dragon mesh as described below. Use an active Python environment. The original runners require Python 3.10+; Python 3.13.7 was used for development of the expanded experiments. The tested environment is recorded in `requirements-tested.txt` (the Windows/Python 3.13.7 `pip freeze` snapshot). Key versions: NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2, Matplotlib 3.11.2, Pillow 13.0.0, tabulate 0.10.0 and pytest 9.2.0. Keep `requirements.txt` as the general installation file; the snapshot is platform-specific and has not been independently reinstalled in a clean environment.
+Install the requirements and obtain the Dragon mesh as described below. Use an active Python environment. The original runners require Python 3.10+; Python 3.13.7 was used for development of the expanded experiments. The tested environment is recorded in `requirements-tested.txt` (the Windows/Python 3.13.7 `pip freeze` snapshot). Key versions: NumPy 2.5.5, SciPy 1.18.1, pandas 3.1.2, Matplotlib 3.11.2, Pillow 13.0.0, tabulate 0.10.0 and pytest 9.2.0. Keep `requirements.txt` as the general installation file (`requirements-tested.txt` is a platform-specific snapshot).
 
-Final local checks: all 10 pytest tests passed (6.52 s); the numerical audit passed weighted SVD, proper rotation, probability normalization and clean local registration. The Bash entry point and clean-environment reproduction still require verification.
+Final local checks: all 10 pytest tests passed (6.52 s); the numerical audit passed weighted SVD, proper rotation, probability normalization and clean local registration. 
 
 From the project root, on Linux/macOS or Git Bash on Windows:
 
@@ -63,7 +63,7 @@ bash run.sh final   # 1,280 final benchmark registrations (seed 442)
 bash run.sh legacy  # original 2D and 3D run_all.py workflow
 ```
 
-Every non-audit invocation creates a separate fresh workspace. Archived CSVs remain untouched. Each expanded run includes environment/version records in its `results/` folder. Python defaults to the active `python` interpreter; set `PYTHON=python3` if needed. The wrapper has been syntax checked; verify it in the final checkout before submission.
+Every non-audit invocation creates a separate fresh workspace. Archived CSVs remain untouched. Each expanded run includes environment/version records in its `results/` folder. Python defaults to the active `python` interpreter; set `PYTHON=python3` if needed.
 
 On Windows PowerShell without Bash, the original workflow is still available via `python run_all.py`. The new studies can also be run directly with the individual Python commands below. Several scripts intentionally refuse to overwrite existing output directories; use a clean checkout or a separate copy of the project when reproducing fixed-seed archived results. The parameter search and final comparison support checkpoint resumption with matching configuration.
 
@@ -270,7 +270,7 @@ Source: `results/final_comparison/seed_442/full/overall.csv`. Tuned PICP improve
 | `results/3d_bunny_partial/` | 75% source coverage on Stanford Bunny geometry; synthetic corruption |
 | `results/report_tables/` | 2D report-oriented tables |
 | `results/single_case_benchmark/` | Optional one-case runtime and alignment demonstration (created only if run) |
-| `PICP_Report.tex`, `PICP_Report.pdf` | Editable and compiled course report |
+| `PICP_Report.pdf` | Project report |
 | `algorithm.txt` | Instructor pseudocode submission |
 
 The legacy 3D results in this archive were produced with **3 repeats** per condition: they demonstrate feasibility but are too few for strong statistical conclusions. The expanded studies use ten trials per condition (five for initial screening), as documented below.
@@ -310,7 +310,7 @@ The 2D main all-point NN-RMSE means are approximately: Apple ICP `4.747`, PICP `
 ```text
 PICP_Project/
   README.md, requirements.txt, run.sh, run_all.py
-  PICP.pdf, PICP_Report.tex, PICP_Report.pdf, algorithm.txt
+  PICP.pdf, PICP_Report.pdf, algorithm.txt
   code/main.py, code/utils.py, code/three_d_data.py, code/experiment_3d.py
   data/                            # unchanged MPEG-7 shapes
     3d/asymmetric_shell.ply, 3d/curved_tube.ply, 3d/bun_zipper.ply,
@@ -328,4 +328,4 @@ PICP_Project/
 
 This is an *educational reproduction and 3D extension*. It does not exactly reimplement all details of the original paper, its specific Delaunay neighbour search or full EM-ICP baseline. The 3D experiments use constructed poses with known correspondence and synthetic noise, including on Stanford Bunny scanned geometry; they are not independent multi-view sensor scans. Results use data sampled from the *same object surface* within each trial. The expanded study uses two fixed scanned geometries, which broadens the evaluation but does not establish generalisation to arbitrary new objects or independently captured scans. The Stanford Bunny is included with credit to Stanford University Computer Graphics Laboratory; the repository permits research use and free redistribution with acknowledgement but disallows commercial use without permission: <https://graphics.stanford.edu/data/3Dscanrep/>.
 
-See `results/3d/3d_results_table.md` and `results/3d_partial/3d_results_table.md` for the full table. The existing `PICP_Report.tex` and `PICP_Report.pdf` describe the legacy project. Update or clearly distinguish those files from the expanded submission report (`report.pdf`), and confirm team names and order before submission. Hardware and package versions are recorded above; complete workflow wall-clock runtime remains to be measured.
+See `results/3d/3d_results_table.md` and `results/3d_partial/3d_results_table.md` for the full tables. The final report is available as `PICP_Report.pdf`.
