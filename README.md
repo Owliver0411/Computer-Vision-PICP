@@ -46,6 +46,8 @@ Install the requirements and obtain the Dragon mesh as described below. Use an a
 
 Final local checks: all 10 pytest tests passed (6.52 s); the numerical audit passed weighted SVD, proper rotation, probability normalization and clean local registration. 
 
+> **Note:** Before running `bash run.sh`, download `dragon_vrip.ply` and place it at `data/3d/dragon_vrip.ply` (see [Dataset setup](#dataset-setup) below).
+
 From the project root, on Linux/macOS or Git Bash on Windows:
 
 ```bash
