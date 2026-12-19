@@ -104,13 +104,7 @@ def create_case(cloud, c, seed, trial):
         # A fixed max-size draw gives nested point subsets in the density sweep.
         idx = np.random.default_rng(np.random.SeedSequence([seed,trial,839])).choice(
             len(cloud), min(2000,len(cloud)), replace=False)[:n]
-    if c['group'] in ('angle', 'axis', 'reproduction'):
-        angles = tuple(
-            c['angle_deg'] if ax == c['axis'] else 0.
-            for ax in 'xyz'
-        )
-    else:
-        angles = BASE['rotation']
+    angles = tuple(c['angle_deg'] if ax == c['axis'] else 0. for ax in 'xyz')
     cfg = dict(BASE, points=n, rotation=angles, noise=c['noise'],
                outliers=c['outliers'], translation_scale=c['translation_scale'], overlap=1.)
     return make_case(cloud[idx], seed+trial, cfg)
@@ -385,6 +379,11 @@ def main():
                 print(f'{dataset} {j}/{len(selected)} {c["group"]}/{c["condition"]}: '
                       f'{describe_condition(c)} complete',flush=True)
     s=summarize(pd.DataFrame(rows),folder)
+    print(
+    '\n=== PICP Rotation Diagnostics Summary (not unit tests) ===\n'
+    'Fixed at Z = 60° for all groups except `angle` (Z: 0°–90°) and `axis` (60° about X/Y/Z). ',
+    flush=True,
+)
     print(s[['dataset','group','condition','success_rate','rotation_error_deg_mean','ever_success_rate']].to_string(index=False),flush=True)
     print(f'Saved: {folder} ({len(rows)} registrations)',flush=True)
 
