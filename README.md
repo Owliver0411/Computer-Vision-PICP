@@ -253,10 +253,6 @@ The ESS guard uses a warm-up of 20 iterations, three consecutive low-ESS iterati
 
 Source: `results/final_comparison/seed_442/full/overall.csv`. Tuned PICP improves success by 40 percentage points over the original configuration in this benchmark, but costs more computation; large Z-axis rotations remain difficult. Adaptive ESS improves slow-200 success by 3.75 percentage points, but the guard does not activate on tuned PICP in this final benchmark. The tuned adaptive variant gives identical registration results with higher measured runtime. Timings for instrumented adaptive variants include tracing/guard overhead; they are machine- and implementation-dependent. The ICP and simplified Soft-EM-ICP references have only 35 maximum iterations, so this is not an equal-budget speed comparison. The reported bootstrap intervals are conditional on the two fixed geometries; see `paired_comparison.csv` for paired outcomes and intervals. These results are not evidence of universal superiority.
 
-### Final report and submission
-
-Keep the original paper, existing baseline scripts, tests and data provenance. The expanded report should be submitted as `report.pdf` (with the editable report retained if desired). Confirm the author names and order, retain the recorded hardware and package versions, and verify the Bash entry point and clean-environment reproduction. Record complete workflow wall-clock time if measured. Avoid committing virtual environments, caches, pilot folders, fresh reproduction workspaces and local-only dataset files. Use `git status` and review any generated files before staging.
-
 ## Where to find output
 
 | Output | Content |
