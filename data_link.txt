@@ -1,0 +1,10 @@
+Stanford Dragon reconstructed mesh (required for expanded 3D experiments):
+Source page: https://graphics.stanford.edu/data/3Dscanrep/
+Direct archive link: https://graphics.stanford.edu/pub/3Dscanrep/dragon/dragon_recon.tar.gz
+
+Setup instructions:
+1. Download and extract dragon_recon.tar.gz.
+2. Place dragon_vrip.ply at: data/3d/dragon_vrip.ply
+
+Note: MPEG-7 2D contours (data/) and Stanford Bunny (data/3d/bun_zipper.ply) are already bundled in this archive.
+Credit: Stanford University Computer Graphics Laboratory.
